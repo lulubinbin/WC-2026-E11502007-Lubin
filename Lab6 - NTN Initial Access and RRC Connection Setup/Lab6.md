@@ -264,17 +264,25 @@ MAC-NR BCCH PDU
 Submit one screenshot for MIB and one for SIB1, then record:
 
 ```text
-MIB frame number = ______
-MIB transport channel = ______
-SIB1 frame number = ______
-SIB1 transport channel = ______
-SIB1 trackingAreaCode = ______
+MIB frame number = 1
+MIB transport channel = BCH (0)
+SIB1 frame number = 2
+SIB1 transport channel = DL-SCH (4)
+SIB1 trackingAreaCode = 00a000 (40960 in base 10)
 ```
+#### MIB
+<img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/05a920d3-3a31-4519-a66b-6ac9eef0265b" />
+
+#### SIB1
+<img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/78763bd9-3a74-4fee-b560-9d85e69bac24" />
 
 Briefly answer below the screenshots:
 
 1. Why do MIB and SIB1 appear repeatedly in the PCAP instead of only once?
+> MIB and SIB1 are broadcast periodically (every 80 ms for MIB, every 160 ms for SIB1 in this setup). The gNB keeps re-transmitting them so that any UE, including one that just powered on or missed a transmission, can decode them at any time. Since the PCAP records everything from before the UE even connects, one broadcast cycle produces many identical MIB/SIB1 frames.
+
 2. Even in an NTN experiment, why must the UE obtain MIB and SIB1 before continuing the access procedure?
+> The access procedure depends on parameters that only MIB and SIB1 contain. MIB gives the core cell configuration needed to locate and decode SIB1 (e.g., SSB index, control resource set); SIB1 gives the cell access parameters, PLMN, tracking area, and, crucially, the PRACH configuration (which preambles and which frame/slot Msg1 may be sent in). Without decoding them, the UE cannot build the SIB19 reception schedule or know when and how to transmit PRACH, so Random Access cannot start.
 
 Scoring: two correctly expanded screenshots, 3 points; five correct fields, 2 points; two reasonable explanations, 3 points.
 
@@ -307,13 +315,13 @@ MAC-NR BCCH PDU
 Your screenshot must show the SIB19 hierarchy and the main fields under `ntn-Config-r17`. Record:
 
 ```text
-SIB19 frame number = ______
-Transport channel = ______
-ntn-UlSyncValidityDuration-r17 = ______
-cellSpecificKoffset-r17 = ______
-ta-Common-r17 = ______
-ta-CommonDrift-r17 = ______
-ephemerisInfo-r17 type = ______
+SIB19 frame number = 18
+Transport channel = DL-SCH (4)
+ntn-UlSyncValidityDuration-r17 = s5 (0)
+cellSpecificKoffset-r17 = 40
+ta-Common-r17 = 4627000
+ta-CommonDrift-r17 = -230000
+ephemerisInfo-r17 type = positionVelocity-r17 (0)
 ```
 
 Next, confirm from the UE log that the UE received SIB19 and calculated NTN compensation:
@@ -328,9 +336,20 @@ grep -n -m1 'timing_advance_ntn:' \
 
 Submit one Wireshark screenshot and one UE log screenshot, then briefly answer:
 
+#### Wireshark
+<img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/c6e17d13-9aaa-4e8c-852d-f06efb3c6c07" />
+
+#### UE log
+<img width="780" height="298" alt="image" src="https://github.com/user-attachments/assets/1904fc58-ac5f-4330-ad95-2b6007fca9a7" />
+
 1. Compared with MIB and SIB1, what additional type of information does SIB19 provide?
+> SIB19 provides NTN-specific assistance information that MIB/SIB1 do not have: the satellite ephemeris (position and velocity), common timing parameters (ta-Common, ta-CommonDrift), the cellSpecificKoffset, the validity duration of the uplink sync, and the scheduling of other NTN SIBs. In short, it gives the UE everything it needs to compute the NTN timing and frequency compensation itself.
+
 2. Why does an NTN UE need timing/drift and satellite position/velocity information?
+> In NTN the distances are huge and the satellite moves fast, so the propagation delay (tens of ms) and Doppler shift (kHz) are far larger than on terrestrial links and change continuously. The UE must pre-compensate the uplink timing advance (common TA + drift + its own location-dependent TA) and frequency offset; without the satellite position/velocity it cannot compute where the satellite is at transmission time and would transmit outside the gNB's uplink timing window, so the gNB would never detect the PRACH.
+
 3. Does Wireshark's `cellSpecificKoffset-r17` correspond to `k_offset` in the UE log? What does this comparison prove?
+> Yes. Wireshark shows the value the gNB broadcast in ntn-Config-r17 (cellSpecificKoffset-r17), and the UE log shows the k_offset the UE actually extracted and applied in its timing_advance_ntn computation. If the two values match, it proves that the UE correctly received and decoded SIB19 and is using exactly the NTN configuration the gNB announced, i.e., the broadcast SIB19 was faithfully applied end-to-end.
 
 Scoring: SIB19 Wireshark screenshot, 2 points; UE log screenshot, 2 points; seven correct fields, 4 points; three reasonable explanations, 4 points.
 
