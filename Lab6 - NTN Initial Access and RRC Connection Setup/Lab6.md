@@ -1,5 +1,11 @@
 # Lab 6: NTN Initial Access and RRC Connection Setup (Student Guide)
 
+> [!NOTE]
+> Lubin OUISSE  
+> **E11502007**
+>   
+> For this lab I used the files I generated on Abel's computer as I can't use the right environment using my own. All the other analysis and question answers are my own. 
+
 ## 1. Lab Objectives
 
 In this lab, you will use the OAI RFsimulator to create a transparent LEO satellite channel and observe how a UE performs synchronization, reads system information, completes Random Access, and establishes an RRC connection in an NTN environment with long propagation delay and Doppler shift.
@@ -211,17 +217,21 @@ Your screenshot must include:
 Record the values from your log:
 
 ```text
-Satellite orbit height = ______ km
-Configured propagation delay = ______ ms
-Observed downlink delay = ______ ms
-Observed DL Doppler shift = ______ kHz
-PCI = ______
+Satellite orbit height = 600.000000 km
+Configured propagation delay = 20.000000 ms
+Observed downlink delay = 18.885125 ms
+Observed DL Doppler shift = 57.341459 kHz
+PCI = 0
 ```
 
-Submit the screenshot and briefly answer:
+Submit the screenshot and briefly answer:  
+<img width="1193" height="318" alt="task1" src="https://github.com/user-attachments/assets/d3ae698b-203f-464f-8e67-c1369ac90468" />
 
 1. What do `propagation delay` and the first `Downlink delay` represent? Why might their values not be exactly the same?
+> `Propagation delay` is the nominal one-way delay configured in the RFsimulator (20 ms for the 600 km LEO link), while the first `Downlink delay` is the delay the UE actually measures on the received downlink at that moment. Their values differ because the observed delay also includes the simulator's time drift (`--ntn-initial-time-drift -46`) and is quantized to the UE's timing granularity, so it is slightly different from the configured 20 ms.
+
 2. Which line proves that the UE successfully found and synchronized with the cell?
+> The line `Initial sync successful` (it reports the detected PCI of the cell), together with the `SAT_LEO_TRANS` line proving the LEO channel model was loaded. `Initial sync successful` is the definitive proof: it means the UE found the SSB, decoded the PBCH, and locked onto the cell under the delay and Doppler conditions.
 
 Scoring: complete log screenshot, 3 points; five correct values, 5 points; two reasonable explanations, 7 points.
 
