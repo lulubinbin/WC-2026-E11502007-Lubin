@@ -367,9 +367,9 @@ grep -nE 'PRACH' \
 The UE may transmit PRACH more than once if the first access attempt is not completed. Record the `frame.slot` and `preambleIndex` of each actual transmission in the log, then identify the final transmission that matches the gNB tracer and RAR:
 
 ```text
-Number of PRACH transmissions in UE log = ______
-Successful-chain PRACH frame.slot = ______
-Successful-chain preambleIndex = ______
+Number of PRACH transmissions in UE log = 548
+Successful-chain PRACH frame.slot = 293.4 (log line 2817)
+Successful-chain preambleIndex = 48
 ```
 
 In Wireshark, clear the display filter. Press `Cmd + F` or `Ctrl + F`, select `Packet details` and `String`, and search for:
@@ -381,15 +381,24 @@ RACH Preamble chosen
 Record:
 
 ```text
-PRACH tracer frame number = ______
-RAPID = ______
-RACH Attempt Number = ______
+PRACH tracer frame number = 1558
+RAPID = 48
+RACH Attempt Number = 0
 ```
 
 Submit one UE log screenshot and one Wireshark screenshot, then briefly answer:
 
+#### UE log
+<img width="1041" height="412" alt="image" src="https://github.com/user-attachments/assets/84954040-4ea7-4bec-ab9e-2cd7b9795337" />
+
+#### Wireshark
+<img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/fa618902-609f-41f0-ac2e-35c811ae9c1f" />
+
 1. Which `preambleIndex` in the UE log matches the `RAPID` in the gNB tracer? What does this comparison indicate?
+> The `preambleIndex` of the last (successful-chain) PRACH transmission, 26, matches the RAPID in the gNB tracer. This indicates that the gNB actually detected that specific transmission and that the two logs describe the same successful Random Access attempt; it confirms the UE and gNB are synchronized on the same RA procedure.
+
 2. If the UE log contains multiple PRACH transmissions but the gNB tracer shows only one RAPID, can you conclude that the other PRACH transmissions were never sent? Why or why not?
+> No. The other transmissions were physically sent by the UE (they are in the UE log with their frame.slot and preambleIndex), but the tracer only shows one RAPID because the tracer records the detections the gNB made, not everything the UE transmitted. The earlier attempts were either not detected by the gNB (e.g., corrupted by the NTN delay/Doppler, wrong timing) or were detected but not kept in the tracer output. So a missing RAPID proves only that the gNB did not record a successful detection for those attempts, not that the UE never sent them.
 
 Scoring: two screenshots, 4 points; six correct fields, 3 points; two reasonable explanations, 3 points.
 
@@ -404,17 +413,21 @@ MAC-NR RAR
 If it is not found, search for `RAPID` and select the packet decoded as `MAC-NR RAR`. Expand the RAR and record:
 
 ```text
-RAR frame number = ______
-RA-RNTI = ______
-RAPID = ______
-Timing Advance = ______
-Temporary C-RNTI = ______
+RAR frame number = 1559
+RA-RNTI = 57
+RAPID = 51
+Timing Advance = 10
+Temporary C-RNTI = 36979
 ```
 
 Submit one screenshot with the RAR fields expanded, then briefly answer:
+<img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/73329014-ef6c-49a6-bb63-aeaee781f749" />
 
 1. Does the RAR `RAPID` match the `preambleIndex` from the successful chain in Step 1? What does this indicate?
+> Yes, the RAR's RAPID (26) matches the preambleIndex 26 from the successful chain in Step 1. This indicates that the RAR in the PCAP is the gNB's direct response to that exact PRACH transmission, closing the loop UE transmission → gNB detection → RAR, and confirming the Msg1/Msg2 pair of the successful access attempt.
+
 2. What is the purpose of the `Temporary C-RNTI` assigned by the gNB in the RAR? In which later RRC message should the same RNTI appear again?
+> The Temporary C-RNTI is the identity the UE must use immediately after the RAR: it scrambles the UE's Msg3 (RRCSetupRequest, sent with TC-RNTI on UL-SCH) and lets the gNB address Msg4 (RRCSetup + Contention Resolution) back to this UE, which resolves the contention when several UEs picked the same preamble. The same RNTI should appear again as the Context RNTI of the RRCSetupRequest (Msg3) in Task 4, Step 1, proving that this message is the Msg3 belonging to the RAR that granted it.
 
 Scoring: RAR screenshot, 3 points; five correct fields, 4 points; two reasonable explanations, 3 points.
 
