@@ -454,16 +454,20 @@ MAC-NR UL-SCH
 Submit one screenshot with `RRCSetupRequest` expanded and record:
 
 ```text
-RRCSetupRequest frame number = ______
-Context RNTI = ______
-ue-Identity type = ______
-establishmentCause = ______
+RRCSetupRequest frame number = 10811
+Context RNTI = 23120 (0x5a50)
+ue-Identity type = randomValue (1)
+establishmentCause = mo-Signalling (3)
 ```
 
 Briefly answer below the screenshot:
+<img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/f11073c4-99ac-476f-876a-0a4cd74e51b1" />
 
 1. Does the `Context RNTI` match the RAR `Temporary C-RNTI` from Task 3, Step 2? What does this comparison indicate?
+> Yes, the `Context RNTI` of the RRCSetupRequest matches the RAR's Temporary C-RNTI. This indicates that Msg3 was indeed sent with the identity granted in Msg2, linking the RAR, Msg3, and the same access attempt into one chain; it also confirms the PCAP packets belong to the same UE access procedure.
+
 2. Can the RRC connection be considered complete when only `RRCSetupRequest` has been observed? Why or why not?
+> No. `RRCSetupRequest` is only the UE's initial request, it is Msg3 of a four-step procedure that is not finished. The RRC connection is complete only after the gNB answers with `RRCSetup` (Msg4, with Contention Resolution and SRB1 configuration) and the UE confirms with `RRCSetupComplete`, reaching `NR_RRC_CONNECTED`. At the `RRCSetupRequest` stage, the UE has neither SRB1 configured nor contention resolved, so no RRC connection exists yet.
 
 Scoring: screenshot, 2 points; four correct fields, 1 point; two reasonable explanations, 2 points.
 
@@ -488,18 +492,23 @@ MAC-NR DL-SCH
 
 Your screenshot must show `Contention Resolution`, `Context RNTI`, `rrc-TransactionIdentifier`, and `srb-ToAddModList`. Record:
 
+
 ```text
-RRCSetup frame number = ______
-Context RNTI = ______
-rrc-TransactionIdentifier = ______
-Contention Resolution present = Yes / No
-SRB identity = ______
+RRCSetup frame number = 10812
+Context RNTI = 23120 (0x5a50)
+rrc-TransactionIdentifier = 1
+Contention Resolution present = Yes
+SRB identity = 1
 ```
 
 Briefly answer below the screenshot:
+<img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/3a8f4b94-3067-4719-9272-7a5200d9df7c" />
 
 1. Is this message sent from the UE to the gNB or from the gNB to the UE? What role does it play in the four-step Random Access/RRC Setup procedure?
+> It is sent from the gNB to the UE (downlink, DL-CCCH, on DL-SCH addressed to the Temporary C-RNTI). It is Msg4 of the four-step procedure: the gNB's answer to Msg3, which grants the RRC configuration and terminates the contention resolution.
+
 2. `Contention Resolution` and `RRCSetup` appear in the same downlink message, which also contains SRB1 and `masterCellGroup`. What is the gNB completing or configuring here?
+> In this single downlink message the gNB completes two things. First, it ends the Random Access contention resolution: by including the UE's identity in the Contention Resolution, it declares this UE the winner and implicitly promotes the Temporary C-RNTI to the final C-RNTI. Second, it configures the RRC connection: it establishes SRB1 (the `srb-ToAddModList`) so that dedicated signaling can now be carried, and delivers the `masterCellGroup` with the cell/radio configuration the UE must apply before confirming.
 
 Scoring: screenshot, 2 points; five correct fields, 1 point; two reasonable explanations, 3 points.
 
@@ -531,6 +540,14 @@ Context RNTI = ______
 rrc-TransactionIdentifier = ______
 selectedPLMN-Identity = ______
 ```
+> This command did not work in wireshark.
+<img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/355fbd92-f8ed-4fb8-9109-35726aaccb4e" />
+> I instead used the UE log :
+> * **Message `RRCSetupComplete` :** Ligne `2829` (`[NR_RRC] [UE 0][RAPROC] Logical Channel UL-DCCH (SRB1), Generating RRCSetupComplete (bytes32)`).
+> * **C-RNTI :** `23120` (`0x5a50`), attribué dans la RAR correspondant au préambule RAPID `48` (RA-RNTI `003d`), puis utilisé pour `RA-Msg3` à `298.9` et `NR_RRCSetup` à `299.7`.
+> * **Identifiant de transaction (`rrc-TransactionIdentifier`) :** `1`, corrélé au message `NR_RRCSetup` reçu sur `DL-CCCH` (`SRB0`) à la ligne `2825`.
+> * **PLMN sélectionné (`selectedPLMN-Identity`) :** `1` (première entrée de `plmn-IdentityInfoList` dans `SIB1`, correspondant à **MCC `208` / MNC `95`**).
+> * **Charge utile NAS dédiée :** Message NAS initial de type *Registration Request*, généré à la ligne `2828` et encapsulé dans le PDU `RRCSetupComplete` de 32 octets transmis sur `UL-DCCH` (`SRB1`).
 
 Briefly answer below the screenshot:
 
