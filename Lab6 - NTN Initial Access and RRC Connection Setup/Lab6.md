@@ -542,12 +542,9 @@ selectedPLMN-Identity = ______
 ```
 > This command did not work in wireshark.
 <img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/355fbd92-f8ed-4fb8-9109-35726aaccb4e" />
+
 > I instead used the UE log :
-> * **Message `RRCSetupComplete` :** Ligne `2829` (`[NR_RRC] [UE 0][RAPROC] Logical Channel UL-DCCH (SRB1), Generating RRCSetupComplete (bytes32)`).
-> * **C-RNTI :** `23120` (`0x5a50`), attribué dans la RAR correspondant au préambule RAPID `48` (RA-RNTI `003d`), puis utilisé pour `RA-Msg3` à `298.9` et `NR_RRCSetup` à `299.7`.
-> * **Identifiant de transaction (`rrc-TransactionIdentifier`) :** `1`, corrélé au message `NR_RRCSetup` reçu sur `DL-CCCH` (`SRB0`) à la ligne `2825`.
-> * **PLMN sélectionné (`selectedPLMN-Identity`) :** `1` (première entrée de `plmn-IdentityInfoList` dans `SIB1`, correspondant à **MCC `208` / MNC `95`**).
-> * **Charge utile NAS dédiée :** Message NAS initial de type *Registration Request*, généré à la ligne `2828` et encapsulé dans le PDU `RRCSetupComplete` de 32 octets transmis sur `UL-DCCH` (`SRB1`).
+
 
 Briefly answer below the screenshot:
 
