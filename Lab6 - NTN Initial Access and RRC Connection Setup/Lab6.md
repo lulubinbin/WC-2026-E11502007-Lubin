@@ -544,12 +544,20 @@ selectedPLMN-Identity = ______
 <img width="1582" height="977" alt="image" src="https://github.com/user-attachments/assets/355fbd92-f8ed-4fb8-9109-35726aaccb4e" />
 
 > I instead used the UE log :
-
+> - Log line: Line 2829 — Generation of RRCSetupComplete (32 bytes) on UL-DCCH (SRB1).
+> - RNTI: 23120 (0x5a50), assigned via RAR (RAPID 48, RA-RNTI 003d), active for RA-Msg3 (298.9) and NR_RRCSetup (299.7).
+> - Transaction ID: 1 (matched to NR_RRCSetup received on DL-CCCH / SRB0 at line 2825).
+> - PLMN: 1 (1st entry in SIB1 plmn-IdentityInfoList: MCC 208, MNC 95).
+> - NAS Payload: Initial Registration Request (generated at line 2828), encapsulated inside the 32-byte RRCSetupComplete on UL-DCCH (SRB1).
 
 Briefly answer below the screenshot:
+<img width="1095" height="564" alt="image" src="https://github.com/user-attachments/assets/913f0a70-a653-44e2-9607-cf139be5ca86" />
 
 1. Do this packet's RNTI and transaction ID match the earlier RAR and RRCSetup? What does this prove?
+> Yes, the `Context RNTI` matches the `Temporary C-RNTI` assigned in the earlier RAR (as well as Msg3 and Msg4), and the `rrc-TransactionIdentifier` matches the value sent in `RRCSetup`. This proves that all these messages belong to the exact same UE and single Random Access / RRC Setup transaction rather than a separate access attempt.
+
 2. Which procedure is completed by `RRCSetupComplete`? Even if it carries a `dedicatedNAS-Message`, can you conclude that 5GC Registration is complete?
+> `RRCSetupComplete` completes the RRC Connection Setup procedure, transitioning the UE into the `RRC_CONNECTED` state. Even though it encapsulates a `dedicatedNAS-Message` (such as an initial Registration Request), it does not prove that 5GC Registration is complete—it only shows the UE has initiated the NAS Registration procedure by delivering the message over SRB1 to the gNB to be forwarded to the AMF.
 
 Scoring: screenshot, 2 points; four correct fields, 1 point; two reasonable explanations, 2 points.
 
@@ -566,16 +574,20 @@ lab6-artifacts/Lab6-NTN-ue.log
 Submit one UE log screenshot containing all four lines and record their line numbers:
 
 ```text
-4-Step RA procedure succeeded = line ______
-Received NR_RRCSetup = line ______
-State = NR_RRC_CONNECTED = line ______
-Generating RRCSetupComplete = line ______
+4-Step RA procedure succeeded = line 2824
+Received NR_RRCSetup = line 2825
+State = NR_RRC_CONNECTED = line 2827
+Generating RRCSetupComplete = line 2829
 ```
 
 Briefly answer below the screenshot:
+<img width="1185" height="716" alt="image" src="https://github.com/user-attachments/assets/0e2e85e8-1c19-46fe-8015-638b095d39c4" />
 
 1. Why is `4-Step RA procedure succeeded` alone insufficient to prove that RRC Connection Setup is complete?
+> `4-Step RA procedure succeeded` only confirms that the MAC-layer Random Access and contention resolution (through Msg4) succeeded; RRC Connection Setup is not complete until the UE processes the `RRCSetup` message, enters `NR_RRC_CONNECTED`, and generates/transmits `RRCSetupComplete` over SRB1.
+
 2. What does `State = NR_RRC_CONNECTED` prove? Does it also prove that 5GC Registration and PDU Session establishment are complete?
+> `State = NR_RRC_CONNECTED` proves that the control-plane RRC connection between the UE and the gNB is established. It does not prove that 5GC Registration or PDU Session establishment are complete, as those are higher-layer NAS/core-network procedures that happen afterward and are out of scope for this lab.
 
 Scoring: screenshot, 1 point; four correct line numbers, 1 point; two reasonable explanations, 2 points.
 
