@@ -650,12 +650,12 @@ Place your Lab 6 chart next to this one and complete the table below. For every 
 
 | Item | Lab 5 (terrestrial) | Lab 6 (NTN LEO) | Same or different | Your Lab 6 evidence |
 |---|---|---|---|---|
-| Message sequence and message names | | | | |
-| System information the UE must read | | | | |
-| Timing relationship between Msg2 and Msg3 | | | | |
-| Number of Msg1 transmissions | | | | |
-| Source of the timing advance | | | | |
-| Final RRC state | | | | |
+| Message sequence and message names | Sync -> MIB/SIB1 -> Msg1 (PRACH) -> Msg2 (RAR) -> Msg3 (RRCSetupRequest) -> Msg4 (RRCSetup + Contention Resolution) -> RRCSetupComplete | LEO Channel -> Sync -> MIB/SIB1/SIB19 -> Msg1 (PRACH) -> Msg2 (RAR) -> Msg3 (RRCSetupRequest) -> Msg4 (RRCSetup + Contention Resolution) -> RRCSetupComplete | Different (adds LEO channel & SIB19; core RA/RRC message sequence & names are the same) | PCAP Frames 1, 2, 18, 1558, 1559, 10811, 10812; UE log lines 2817, 2825, 2827, 2829 |
+| System information the UE must read | MIB and SIB1 | MIB, SIB1, and SIB19 (NTN configuration & ephemeris) | Different | PCAP Frame 1 (MIB), Frame 2 (SIB1), Frame 18 (SIB19); UE log `Found SIB19` |
+| Timing relationship between Msg2 and Msg3 | Msg3 transmitted after `k2` scheduling offset (a few slots later) | Msg3 transmitted after `k2 + cellSpecificKoffset-r17` (40 ms satellite round-trip offset) | Different | PCAP Frame 18 (`cellSpecificKoffset-r17 = 40`); UE log `k_offset: 40ms` |
+| Number of Msg1 transmissions | Typically a single PRACH preamble transmission | Multiple PRACH transmissions (548 logged attempts before receiving a matching RAR) | Different | UE log (`548` PRACH transmissions, successful attempt at line 2817 / frame.slot `293.4`, `preambleIndex = 48`) |
+| Source of the timing advance | Closed-loop Timing Advance command from the gNB in Msg2 RAR | Open-loop UE pre-compensation using SIB19 (`ta-Common-r17`, `ta-CommonDrift-r17`, `ephemerisInfo-r17`) plus RAR TA | Different | PCAP Frame 18 (`ta-Common-r17 = 4627000`, `ta-CommonDrift-r17 = -230000`) & Frame 1559 (RAR `Timing Advance = 10`); UE log `timing_advance_ntn` |
+| Final RRC state | `RRC_CONNECTED` | `NR_RRC_CONNECTED` | Same | UE log line 2827 (`State = NR_RRC_CONNECTED`) |
 
 Scoring: six rows completed and correct, 6 points; evidence named for every row, 4 points.
 
@@ -664,7 +664,15 @@ Scoring: six rows completed and correct, 6 points; evidence named for every row,
 Answer briefly below your table:
 
 1. Which rows of your table are differences in the RRC/MAC procedure itself, and which are only differences in parameters, timing, or the radio channel? Justify each answer in one sentence.
+> - **Message sequence and names**: procedure (and in fact identical in both labs, cell search → MIB/SIB1 → Msg1-4 → RRCSetupComplete), the RRC/MAC state machine is unchanged by NTN.
+> - **System information the UE must read**: procedure difference, since NTN adds a mandatory extra broadcast (SIB19) that the UE must decode and apply before access, a new step in the RRC procedure.
+> - **Timing relationship between Msg2 and Msg3**: only timing/parameters, because the same RRC/MAC rules apply but the cellSpecificKoffset and the huge propagation delay shift everything, so the gap is numerically larger.
+> - **Number of Msg1 transmissions**: only timing/channel, the multiple attempts come from the harsher LEO channel (delay, Doppler, drift) making detection fail, not from a different access procedure.
+> - **Source of the timing advance**: parameter difference in the MAC mechanism, both labs use the RAR timing advance, but NTN adds pre-compensated components (common TA, drift, k-offset from SIB19) rather than changing the procedure itself.
+> - **Final RRC state**: no difference at all, both end in NR_RRC_CONNECTED by the same messages.
+
 2. Both labs end at `RRC_CONNECTED`. Does the state mean the same thing in both? State what it proves and what it does not prove in each case.
+> Yes, `RRC_CONNECTED` means exactly the same thing in both labs: in each case it proves that the UE completed cell selection, Random Access and RRC Connection Setup, and has SRB1 established with the gNB. It does not prove, in either lab, anything about the upper layers: 5GC Registration (Authentication, Security Mode, Registration Accept), PDU Session establishment, and user-plane traffic are all still pending. The only difference is the environment in which the state was reached, an NTN link with satellite delay/Doppler compensation, which changes nothing about the semantic of the state itself.
 
 Scoring: correct separation with justification, 3 points; correct explanation of `RRC_CONNECTED`, 2 points.
 
