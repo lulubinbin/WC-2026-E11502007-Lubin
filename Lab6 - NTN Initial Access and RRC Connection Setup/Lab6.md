@@ -611,6 +611,22 @@ Using the evidence collected in Tasks 1 to 4, draw a Message Sequence Chart betw
 
 Label every message with the evidence you recorded for it: a UE log line number or a Wireshark frame number. You may draw by hand or use Mermaid, draw.io, or another tool.
 
+```mermaid
+sequenceDiagram
+    participant UE
+    participant gNB
+
+    Note over UE: 1. LEO Channel (SAT_LEO_TRANS, 600 km, prop_delay 20 ms, Doppler ~57.34 kHz) — UE log Task 1
+    Note over UE: 2. Cell Search / Initial Sync (PCI 0, Initial sync successful) — UE log Task 1
+    gNB-->>UE: 3. MIB (Frame 1, BCH), SIB1 (Frame 2, DL-SCH), SIB19 (Frame 18, DL-SCH; UE log timing_advance_ntn)
+    UE->>gNB: 4. Msg1 PRACH (UE log line 2817 / slot 293.4, preamble 48; Tracer Frame 1558, RAPID 48)
+    gNB-->>UE: 5. Msg2 RAR (PCAP Frame 1559, RAPID 51, TC-RNTI)
+    UE->>gNB: 6. Msg3 RRCSetupRequest (PCAP Frame 10811, Context RNTI 23120 / 0x5a50)
+    gNB-->>UE: 7. Msg4 RRCSetup + Contention Resolution (PCAP Frame 10812, Context RNTI 23120 / 0x5a50, TxID 1)
+    UE->>gNB: 8. RRCSetupComplete (UE log line 2829, UL-DCCH / SRB1, RNTI 23120 / 0x5a50, TxID 1)
+    Note over UE: 9. State = NR_RRC_CONNECTED (UE log line 2827)
+```
+
 Scoring: correct order, 4 points; correct arrow directions and UE/gNB roles, 3 points; evidence labelled on every message, 3 points.
 
 ### Step 2: Compare against the terrestrial procedure — 10 points
