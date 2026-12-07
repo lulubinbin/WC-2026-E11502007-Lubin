@@ -615,16 +615,15 @@ Label every message with the evidence you recorded for it: a UE log line number 
 sequenceDiagram
     participant UE
     participant gNB
-
-    Note over UE: 1. LEO Channel - SAT_LEO_TRANS, 600 km, 20 ms delay, ~57.34 kHz Doppler (UE log Task 1)
-    Note over UE: 2. Cell Search and Initial Sync - PCI 0, Initial sync successful (UE log Task 1)
-    gNB-->>UE: 3. MIB (Frame 1, BCH), SIB1 (Frame 2, DL-SCH), SIB19 (Frame 18, DL-SCH; UE log timing_advance_ntn)
-    UE->>gNB: 4. Msg1 PRACH (UE log line 2817 / slot 293.4, preamble 48; Tracer Frame 1558, RAPID 48)
-    gNB-->>UE: 5. Msg2 RAR (PCAP Frame 1559, RAPID 51, TC-RNTI)
-    UE->>gNB: 6. Msg3 RRCSetupRequest (PCAP Frame 10811, Context RNTI 23120 / 0x5a50)
+    Note over UE: 1. LEO Channel - SAT_LEO_TRANS, 600 km, 20 ms delay, ~57.34 kHz Doppler
+    Note over UE: 2. Cell Search and Initial Sync - PCI 0, Initial sync successful
+    gNB-->>UE: 3. MIB (Frame 1), SIB1 (Frame 2), SIB19 (Frame 18)
+    UE->>gNB: 4. Msg1 PRACH (Log line 2817, preamble 48, Tracer Frame 1558)
+    gNB-->>UE: 5. Msg2 RAR (PCAP Frame 1559, RAPID 51)
+    UE->>gNB: 6. Msg3 RRCSetupRequest (PCAP Frame 10811, RNTI 23120)
     gNB-->>UE: 7. Msg4 RRCSetup + Contention Resolution (PCAP Frame 10812, RNTI 23120, TxID 1)
-    UE->>gNB: 8. RRCSetupComplete (UE log line 2829, UL-DCCH / SRB1, RNTI 23120, TxID 1)
-    Note over UE: 9. State = NR_RRC_CONNECTED (UE log line 2827)
+    UE->>gNB: 8. RRCSetupComplete (Log line 2829, RNTI 23120, TxID 1)
+    Note over UE: 9. State = NR_RRC_CONNECTED (Log line 2827)
 ```
 
 Scoring: correct order, 4 points; correct arrow directions and UE/gNB roles, 3 points; evidence labelled on every message, 3 points.
