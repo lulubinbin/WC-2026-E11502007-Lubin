@@ -288,10 +288,10 @@ grep -nE 'gNB_ID|mcc =|mnc =|near_ric_ip_addr|sm_dir' ci-scripts/conf_files/gnb.
 Complete the table:
 
 ```text
-gNB_ID (hexadecimal) = ______
-MCC = ______    MNC = ______
-Near-RT RIC IP = ______
-SM library path = ______
+gNB_ID (hexadecimal) = 0xe00
+MCC = 208 (file) / 001 (CLI)    MNC = 99 (file) / 01 (CLI)
+Near-RT RIC IP = 127.0.0.1
+SM library path = /usr/local/lib/flexric/
 ```
 
 The gNB ID is hexadecimal, but the RIC and xApp print it in decimal. Convert it
@@ -302,11 +302,12 @@ printf '%d\n' 0xVALUE
 ```
 
 ```text
-gNB_ID in decimal = ______
+gNB_ID in decimal = 3584
 ```
 
 Briefly answer: how do a hexadecimal gNB ID and a decimal RIC Node ID identify
 the same gNB?
+> They are the same number written in two notations. The configuration file stores `gNB_ID = 0xe00` in hexadecimal, and the E2 Agent sends that value unchanged inside the E2 Setup Request; the RIC simply prints it in decimal, so `0xe00` = 3584. Converting with `printf '%d\n' 0xe00` confirms the match: one configured value, two representations, one gNB identity across both logs.
 
 Scoring: completed table, 3 points; conversion command and output, 2 points;
 explanation, 3 points.
@@ -321,13 +322,18 @@ grep -naEi 'E2 NODE|E2 AGENT|E2.?SETUP' lab7-artifacts/gnb.log
 Find and record:
 
 ```text
-E2 Agent initialization: RIC address and port = ______
-Line showing E2 SETUP-REQUEST tx = line ______
-Line showing E2 SETUP RESPONSE rx = line ______
+E2 Agent initialization: RIC address = 127.0.0.1, and port = 36421
+Line showing E2 SETUP-REQUEST tx = line 136
+Line showing E2 SETUP RESPONSE rx = line 137
 ```
 
 Submit one screenshot showing both the `tx` and the `rx` line. Briefly answer:
-from the gNB's point of view, what do `tx` and `rx` mean here?
+
+#### Terminal
+<img width="1045" height="452" alt="image" src="https://github.com/user-attachments/assets/8964a7b9-a50d-48d9-876e-9e1665c638ff" />
+
+From the gNB's point of view, what do `tx` and `rx` mean here?
+> `tx` (transmit) means the gNB sent the message out on its E2 interface: the `E2 SETUP-REQUEST tx` line is the gNB initiating the association toward the Near-RT RIC. `rx` (receive) means the gNB received a message on that interface: the `E2 SETUP RESPONSE rx` line is the RIC's reply arriving back at the gNB. So from the gNB's side, `tx` = "I sent", `rx` = "I received", and together they show the gNB's half of the handshake completed.
 
 Scoring: screenshot, 3 points; three fields, 2 points; explanation, 3 points.
 
