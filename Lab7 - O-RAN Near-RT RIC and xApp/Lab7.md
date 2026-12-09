@@ -1,5 +1,11 @@
 # Lab 7: O-RAN Near-RT RIC and xApp
 
+> [!NOTE]
+> Lubin OUISSE  
+> **E11502007**
+>   
+> For this lab I used the files I generated on Abel's computer as I can't use the right environment using my own. All the other analysis and question answers are my own. 
+
 ## 1. Lab Objectives
 
 In the earlier 5G labs you connected a UE, a gNB, and the 5G Core. This lab adds
@@ -335,28 +341,35 @@ grep -naEi 'E2[ _-]SETUP[ _-]REQUEST|Accepting RAN function' lab7-artifacts/ric.
 Record:
 
 ```text
-RIC E2 SETUP-REQUEST rx = line ______
-PLMN reported by the RIC = ______
-Node ID reported by the RIC = ______
-RAN type reported by the RIC = ______
-One accepted RAN Function = ______
+RIC E2 SETUP-REQUEST rx = line 16
+PLMN reported by the RIC = PLMN 1. 1 (MCC 001, MNC 01)
+Node ID reported by the RIC = 3584
+RAN type reported by the RIC = ngran_gNB
+One accepted RAN Function = ORAN-E2SM-KPM (line 17)
 ```
 
-Complete this table:
+Complete this table:  GBDFHSRTGSRGQEGQETQEHQTHSGQFGQESRTUDTYJFGSYSR
 
 | E2 Setup event | Which log proves it | What it establishes |
-|---|---|---|
-| gNB transmits E2 Setup Request | | |
-| RIC receives E2 Setup Request | | |
-| RIC accepts advertised RAN Function(s) | | |
-| gNB receives E2 Setup Response | | |
+| --- | --- | --- |
+| gNB transmits E2 Setup Request | `lab7-artifacts/gnb.log`, `E2 SETUP-REQUEST tx` line (line ___ from Step 2) | The gNB initiated the E2 association toward the Near-RT RIC at 127.0.0.1 |
+| RIC receives E2 Setup Request | `lab7-artifacts/ric.log`, line 16 | The message arrived; the RIC read the gNB's identity: Node ID 3584, PLMN 001/01, RAN type ngran_gNB |
+| RIC accepts advertised RAN Function(s) | `lab7-artifacts/ric.log`, lines 17–24 (e.g. line 17: RAN function ID 2, ORAN-E2SM-KPM) | The RIC registered the gNB's service models, so xApps can subscribe to them |
+| gNB receives E2 Setup Response | `lab7-artifacts/gnb.log`, `E2 SETUP RESPONSE rx` line (line ___ from Step 2) | The setup completed round-trip; the gNB knows the association is established |
 
 Briefly answer:
 
 1. Does the Node ID in the RIC log match the decimal value you computed in
    Step 1? What does that match prove?
+> Yes. Step 1's conversion `printf '%d\n' 0xe00` gives **3584**, exactly the Node ID the RIC printed on `ric.log` line 16. This proves the identity trace end to end: one value set in the gNB configuration file (`gNB_ID = 0xe00`) appears as a hexadecimal field on the gNB side and as the same decimal Node ID on the RIC side, so the RIC is genuinely connected to *our* gNB, not some other E2 node.
+
 2. Why is the gNB-side `tx` line alone not sufficient to prove that E2 Setup
    completed?
+> The `tx` line only proves the gNB *sent* the request. It says nothing about delivery or acceptance: the RIC could have been down, unreachable, or could have rejected the advertised RAN functions. Only the RIC-side evidence (line 16: request received, lines 17–24: RAN functions accepted) plus the gNB receiving the E2 Setup Response prove the full round trip. That is why both sides' logs are needed: each log alone covers only half of the handshake.
+
+#### Terminal
+<img width="944" height="385" alt="image" src="https://github.com/user-attachments/assets/08f18daa-2661-47dc-9911-766e4fd527cd" />
+> Most answers are found in line 16. 
 
 Scoring: screenshot, 2 points; five fields, 2 points; completed table, 2 points;
 two explanations, 3 points.
