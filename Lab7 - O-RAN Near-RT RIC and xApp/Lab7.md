@@ -369,6 +369,7 @@ Briefly answer:
 
 #### Terminal
 <img width="944" height="385" alt="image" src="https://github.com/user-attachments/assets/08f18daa-2661-47dc-9911-766e4fd527cd" />
+  
 > Most answers are found in line 16. 
 
 Scoring: screenshot, 2 points; five fields, 2 points; completed table, 2 points;
