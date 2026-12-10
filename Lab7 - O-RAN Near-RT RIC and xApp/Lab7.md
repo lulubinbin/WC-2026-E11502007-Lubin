@@ -354,14 +354,14 @@ RAN type reported by the RIC = ngran_gNB
 One accepted RAN Function = ORAN-E2SM-KPM (line 17)
 ```
 
-Complete this table:  GBDFHSRTGSRGQEGQETQEHQTHSGQFGQESRTUDTYJFGSYSR
+Complete this table: 
 
 | E2 Setup event | Which log proves it | What it establishes |
 | --- | --- | --- |
-| gNB transmits E2 Setup Request | `lab7-artifacts/gnb.log`, `E2 SETUP-REQUEST tx` line (line ___ from Step 2) | The gNB initiated the E2 association toward the Near-RT RIC at 127.0.0.1 |
+| gNB transmits E2 Setup Request | `lab7-artifacts/gnb.log`, `E2 SETUP-REQUEST tx` line (line 136 from Step 2) | The gNB initiated the E2 association toward the Near-RT RIC at 127.0.0.1 |
 | RIC receives E2 Setup Request | `lab7-artifacts/ric.log`, line 16 | The message arrived; the RIC read the gNB's identity: Node ID 3584, PLMN 001/01, RAN type ngran_gNB |
 | RIC accepts advertised RAN Function(s) | `lab7-artifacts/ric.log`, lines 17–24 (e.g. line 17: RAN function ID 2, ORAN-E2SM-KPM) | The RIC registered the gNB's service models, so xApps can subscribe to them |
-| gNB receives E2 Setup Response | `lab7-artifacts/gnb.log`, `E2 SETUP RESPONSE rx` line (line ___ from Step 2) | The setup completed round-trip; the gNB knows the association is established |
+| gNB receives E2 Setup Response | `lab7-artifacts/gnb.log`, `E2 SETUP RESPONSE rx` line (line 137 from Step 2) | The setup completed round-trip; the gNB knows the association is established |
 
 Briefly answer:
 
@@ -397,6 +397,8 @@ cmake --build build --target xapp_hw -j"$(nproc)"
 Submit **one** screenshot of the xApp output containing all four items below.
 Highlight each one.
 
+<img width="746" height="159" alt="image" src="https://github.com/user-attachments/assets/8801b47d-7daa-4d39-826f-a3a80dab839d" />
+
 | Required item in the screenshot | Points |
 |---|---:|
 | E42 Setup Request transmission and E42 Setup Response reception | 4 |
@@ -407,17 +409,20 @@ Highlight each one.
 Record:
 
 ```text
-Connected E2 nodes = ______
-nb_id reported by the xApp = ______
-Supported RAN Function IDs = ______
+Connected E2 nodes = 1
+nb_id reported by the xApp = 3584
+Supported RAN Function IDs = 2, 3, 142, 143, 144, 145, 146, 148
 ```
 
 Briefly answer below the screenshot:
 
 1. Does the xApp `nb_id` match the RIC Node ID from Task 1? Which three places
    does this one configured value now appear in?
+> Yes. The xApp's `nb_id` is **3584**, the same value the RIC reported as Node ID on `ric.log` line 16, which itself came from `gNB_ID = 0xe00` in the gNB configuration file. This one configured value now appears in three places: (1) the gNB configuration file as hexadecimal `0xe00`, (2) the RIC log as decimal Node ID **3584**, and (3) the xApp log as `nb_id` **3584**, proving a single identity flows from config → RIC → xApp.
+
 2. The xApp connects to the RIC, not to the gNB. Why? Name the interface at
    each end.
+> Because in the O-RAN architecture the xApp only ever talks to the Near-RT RIC, never directly to the gNB: the RIC is the broker that already knows the connected E2 nodes and forwards subscriptions and indications. The xApp side of this link is the **E42 interface** (xApp ↔ Near-RT RIC), and the gNB side is the **E2 interface** (gNB's E2 Agent ↔ Near-RT RIC). The gNB value reaches the xApp only because the RIC learned it over E2 Setup and hands it to the xApp over E42 Setup / node discovery.
 
 Scoring: screenshot with four items, 12 points; two explanations, 3 points.
 
@@ -526,16 +531,19 @@ Find lines equivalent to:
 Record:
 
 ```text
-RAN_FUNC_ID used = ______
-Which Service Model is that ID? = ______
+RAN_FUNC_ID used = 2
+Which Service Model is that ID? = ORAN-E2SM-KPM
 ```
 
 Submit one screenshot containing both lines. Seeing more than one
 request/response pair is normal: the example xApp subscribes to more than one
 report style.
 
+<img width="633" height="141" alt="image" src="https://github.com/user-attachments/assets/7f528f42-ad8a-4d74-8812-e3fabbaf64f2" />
+
 Briefly answer: in Task 1 the RIC accepted this RAN Function during E2 Setup.
 What does the subscription here add that E2 Setup did not already prove?
+> E2 Setup only proved a **capability**: the gNB advertised RAN Function ID 2 (`ORAN-E2SM-KPM`) and the RIC accepted it, i.e. "this gNB *can* report KPM measurements". The subscription proves an **agreement to actually deliver data**: the xApp asks the RIC for specific KPM report styles at a specific period, and the RIC confirms with a Subscription Response. Without it, no measurement would ever be sent. In short: E2 Setup = "what the gNB supports", subscription = "what will actually be reported, to whom, and how often".
 
 Scoring: screenshot, 4 points; two fields, 2 points; explanation, 4 points.
 
@@ -555,11 +563,17 @@ Those are cell-level MCS-distribution reports. They are valid KPM data, but do
 not use them for this lab.
 
 Submit one screenshot showing `KPM ind_msg` and at least two KPI values.
+
+<img width="489" height="198" alt="image" src="https://github.com/user-attachments/assets/e017aac5-aa09-46b9-9797-e6ba712b3e7d" />
+
 Briefly answer:
 
 1. What does the arrival of a KPM Indication prove that a Subscription
    Response alone does not?
+> A Subscription Response is only a control-plane acknowledgement: "your request was accepted". It proves nothing was actually measured yet. The arrival of a `KPM ind_msg` proves the full data path works end to end: the gNB is really measuring, encoding and sending periodic reports, and they flow gNB → RIC → xApp. In short: the Subscription Response proves the *agreement*, the KPM Indication proves the *data delivery* it promised.
+
 2. Which two KPI values did you pick, and what does each measure?
+> From report 35 (`xapp-kpm.log`): `DRB.UEThpDl = 30355.46 [kbps]` and `DRB.UEThpUl = 272.62 [kbps]`. `DRB.UEThpDl` measures this UE's downlink Data Radio Bearer throughput (data the gNB delivers toward the UE), and `DRB.UEThpUl` measures the same UE's uplink DRB throughput (data the UE sends through the gNB). Their ratio in this report confirms the sample was taken during the downlink iperf3 run.
 
 Scoring: screenshot, 4 points; two explanations, 6 points.
 
@@ -573,19 +587,29 @@ subscription and the reporting period are identical across them.
 Select one representative UE-level report per condition and complete:
 
 | Condition | `DRB.UEThpDl` | `DRB.UEThpUl` | `RRU.PrbTotDl` | `RRU.PrbTotUl` | Report number |
-|---|---:|---:|---:|---:|---:|
-| Idle | | | | | |
-| DL (`-R`) | | | | | |
-| UL (no `-R`) | | | | | |
+| --- | --- | --- | --- | --- | --- |
+| Idle | 0.00 [kbps] | 0.00 [kbps] | 0 [%] | 0 [%] | 5 |
+| DL (`-R`) | 30355.46 [kbps] | 272.62 [kbps] | 28 [%] | 8 [%] | 35 |
+| UL (no `-R`) | 183.48 [kbps] | 26962.24 [kbps] | 0 [%] | 99 [%] | 65 |
 
 Scoring: completed table with three conditions, 7 points; report numbers
 identified, 3 points.
 
 ### Step 2: Downlink evidence — 6 points
 
+> For this step, I can't do it on my own because the experiment wasn't running on my computer so I will be using Abel's screenshots. 
+
 Submit one screenshot of a UE-level KPM report taken during the DL run, plus
-the matching iperf3 summary. Briefly explain which values show that the
+the matching iperf3 summary. 
+
+<img width="900" height="273" alt="task32" src="https://github.com/user-attachments/assets/99ed13a3-915b-43df-acda-f4c6daeba050" />
+
+<img width="875" height="81" alt="task42" src="https://github.com/user-attachments/assets/80e72fc9-4cf7-423b-8fac-938bf91fc035" />
+
+Briefly explain which values show that the
 direction is downlink.
+
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 
 ### Step 3: Uplink evidence — 6 points
 
