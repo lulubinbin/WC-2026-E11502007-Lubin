@@ -608,14 +608,22 @@ the matching iperf3 summary.
 
 Briefly explain which values show that the
 direction is downlink.
-
-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+> Three values point down. `DRB.UEThpDl = 31099.16 [kbps]` is ~100× larger than `DRB.UEThpUl = 266.09 [kbps]`, so throughput flowed toward the UE. `RRU.PrbTotDl = 30 [%]` vs `RRU.PrbTotUl = 7 [%]` shows the scheduler allocated mostly downlink PRBs (the 7% uplink is TCP ACK / control traffic). `DRB.PdcpSduVolumeDL = 31 [Mb]` vs `DRB.PdcpSduVolumeUL = 0 [Mb]` confirms the data volume itself was downlink. The iperf3 summary agrees: ~30.9 Mbits/sec at the receiver matches the ~31.1 Mbps `DRB.UEThpDl` in the KPM report.
 
 ### Step 3: Uplink evidence — 6 points
 
+> For this step, I can't do it on my own because the experiment wasn't running on my computer so I will be using Abel's screenshots. 
+
 Submit one screenshot of a UE-level KPM report taken during the UL run, plus
-the matching iperf3 summary. Briefly explain which values show that the
+the matching iperf3 summary. 
+
+<img width="865" height="218" alt="task431" src="https://github.com/user-attachments/assets/bbbf1f94-04dc-44da-8417-247054251d65" />
+
+<img width="869" height="139" alt="task432" src="https://github.com/user-attachments/assets/ef1ab6c9-3783-479d-a195-3a87267092f2" />
+
+Briefly explain which values show that the
 direction is uplink.
+> The same three values now point up. `DRB.UEThpUl = 27079.61 [kbps]` is ~100× larger than `DRB.UEThpDl = 278.64 [kbps]`, so throughput flowed from the UE toward the network. `RRU.PrbTotUl = 98 [%]` vs `RRU.PrbTotDl = 1 [%]` shows nearly all PRBs were used in the uplink direction (the 1% downlink residual is ACK / control traffic). `DRB.PdcpSduVolumeUL = 26 [Mb]` vs `DRB.PdcpSduVolumeDL = 0 [Mb]` confirms the data volume itself was uplink. The iperf3 summary agrees: ~26.1 Mbits/sec at the sender matches the ~27.1 Mbps `DRB.UEThpUl` in the KPM report.
 
 ### Step 4: Comparison — 3 points
 
@@ -630,6 +638,12 @@ Two results are expected and are not errors:
 
 Do not expect the KPM throughput and the iperf3 throughput to be numerically
 equal. They are measured at different layers over different time windows.
+
+> Comparing reports 5 (Idle), 25 (DL) and 74 (UL): the DRB throughput KPIs changed most clearly. In the downlink direction, `DRB.UEThpDl` jumped from 0.00 to 31099.16 [kbps] (a ~30 Mbps swing) while `RRU.PrbTotDl` rose from 0 to 30 [%]; in the uplink direction, `DRB.UEThpUl` jumped from 0.00 to 27079.61 [kbps] while `RRU.PrbTotUl` rose from 0 to 98 [%], the single sharpest change in the table. In each direction the throughput KPI of that direction rose by four orders of magnitude while the opposite direction stayed near its idle value.
+  
+> Two results are expected and are not errors. First, values in the opposite direction are never zero: report 25 still shows `DRB.UEThpUl = 266.09 [kbps]` and report 74 still shows `DRB.UEThpDl = 278.64 [kbps]`, because TCP acknowledgements, HARQ feedback and RRC/SDAP control signalling always use the reverse direction. Second, UL throughput (27.1 Mbps) is lower than DL (31.1 Mbps) because this gNB uses a TDD configuration that allocates more of the frame to downlink than to uplink slots, which is also visible in the PRB numbers.
+  
+> Finally, the KPM throughputs (~31.1 / ~27.1 Mbps) are close to but not exactly equal to the iperf3 summaries (30.9 Mbit/s DL receiver, 26.1 Mbit/s UL sender), and should not be: KPM measures PDCP/DRB throughput over the gNB's own one-second reporting window, while iperf3 measures TCP goodput over its full 30-second run at the application layer, through different protocol overheads and time windows.
 
 ## 11. Task 5: Assemble the Procedure and Find Its Boundary — 15 points
 
@@ -654,6 +668,33 @@ Include these messages in the correct order and direction:
 Label every message with your own evidence: a log file and a line number.
 You may draw by hand or use Mermaid, draw.io, or another tool.
 
+```mermaid
+sequenceDiagram
+    participant X as KPM xApp
+    participant R as Near-RT RIC
+    participant G as gNB (E2 Agent)
+
+    G->>R: 1. E2 Setup Request (Node ID 3584)
+    Note over G,R: evidence: gnb.log line 136 (E2 SETUP-REQUEST tx) / ric.log line 16 (rx)
+    R-->>G: 2. E2 Setup Response
+    Note over G,R: evidence: gnb.log line 137 (E2 SETUP RESPONSE rx)
+
+    X->>R: 3. E42 Setup Request
+    Note over X,R: evidence: xapp-hw.log line 22 (tx)
+    R-->>X: 4. E42 Setup Response
+    Note over X,R: evidence: xapp-hw.log line 23 (rx)
+
+    X->>R: 5. RIC Subscription Request (RAN_FUNC_ID 2 = ORAN-E2SM-KPM)
+    Note over X,R: evidence: xapp-kpm.log 
+    R-->>X: 6. RIC Subscription Response
+    Note over X,R: evidence: xapp-kpm.log 
+
+    loop every reporting period
+        R-->>X: 7. RIC Indication (KPM report) — repeats periodically
+    end
+    Note over X,R: evidence: xapp-kpm.log line 294 (ind_msg), report 25
+```
+
 Scoring: correct order, 3 points; correct directions and endpoints, 2 points;
 evidence labelled on every message, 2 points.
 
@@ -662,11 +703,11 @@ evidence labelled on every message, 2 points.
 Complete this table. Every row needs a specific log line as evidence.
 
 | Claim | True in this lab? | Your evidence |
-|---|---|---|
-| The gNB supports the KPM Service Model | | |
-| The RIC knows this gNB exists | | |
-| An xApp receives KPM measurements from this gNB | | |
-| An xApp changed the gNB scheduler | | |
+| --- | --- | --- |
+| The gNB supports the KPM Service Model | True | `ric.log` line 17: `Accepting RAN function ID 2 with def = ORAN-E2SM-KPM` (advertised by the gNB during E2 Setup) |
+| The RIC knows this gNB exists | True | `ric.log` line 16: `E2 SETUP-REQUEST rx from PLMN 1. 1 Node ID 3584 RAN type ngran_gNB` |
+| An xApp receives KPM measurements from this gNB | True | `xapp-kpm.log` lines 294–303 (report 25): `KPM ind_msg` with `UE ID type = gNB, amf_ue_ngap_id = 3` and non-zero KPIs (e.g. `DRB.UEThpDl = 31099.16 [kbps]`) |
+| An xApp changed the gNB scheduler | False | No RIC Control Request / Control Response appears in any log; `grep -icE 'control' lab7-artifacts/*.log` returns 0 for all four logs. Only Subscription and Indication messages exist |
 
 ### Step 3: The message that never appeared — 3 points
 
@@ -677,6 +718,10 @@ to show that it did not occur in your run.
 Briefly answer: which log line proves that KPM data reached the xApp, and which
 **absent** event proves that no RAN control took place? Explain why the absence
 of that event is legitimate evidence in this lab.
+
+> `xapp-kpm.log` line 294 proves the data arrived: `25 KPM ind_msg latency = ...` with the UE-level values that follow (lines 294–303, report 25, e.g. `DRB.UEThpDl = 31099.16 [kbps]`). That is the KPM measurement itself sitting in the xApp's log, so it crossed RIC → xApp.
+
+> The absent event is the **RIC Control Request** (and its Control Response): no E2 Control message appears in any of the four logs, on the MSC it would sit between xApp → RIC → gNB, and it was never sent. This absence is legitimate evidence here because the lab's logs are complete for the path a control action would have to use: every message that did travel (E2 Setup, E42 Setup, Subscription, Indication) appears in exactly these logs, so a Control Request, if any xApp had sent one, would necessarily appear the same way. On top of that, the xApps used in this lab (helloworld and the KPM monitor) are read-only by design: they only subscribe and receive reports, and although the gNB advertised the control-capable RAN function 3 (`ORAN-E2SM-RC`, `ric.log` line 18), nothing ever invoked it. Absence of an event on a fully-instrumented path, with the tooling incapable of producing it, is positive proof that no RAN control took place.
 
 ## 12. Total
 
